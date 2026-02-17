@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>القرآن الكريم - Holy Quran</title>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Noto+Sans+Tamil:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="icon" type="image" href="quran-app-icon.png">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Floating decorative elements -->
+    <div class="float-el">📖</div>
+    <div class="float-el">🌙</div>
+    <div class="float-el">⭐</div>
+    <div class="float-el">🕌</div>
+
+    <!-- LOGIN PAGE -->
+    <div class="login-page" id="loginPage">
+        <div class="login-box">
+            <div class="login-logo">📖</div>
+            <div class="login-arabic">القرآن الكريم</div>
+            <h1>Holy Quran</h1>
+            <p class="subtitle">Read in Arabic · English · Tamil</p>
+            <p class="tamil">தமிழில் படிக்கவும் | அரபியில் படிக்கவும்</p>
+            <hr class="divider">
+            <div class="btn-group">
+                <button class="login-btn btn-google" id="googleBtn">
+                    <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width="20" alt="G"> Sign in with Google
+                </button>
+                <button class="login-btn btn-facebook" id="facebookBtn">
+                    📘 Sign in with Facebook
+                </button>
+                <button class="login-btn btn-guest" id="guestBtn">
+                    🌟 Continue as Guest
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN APP -->
+    <div class="app-page" id="appPage">
+        <div class="app-container">
+            <div class="header">
+                <button class="share-top-btn" onclick="openShare()">📤 Share</button>
+                <div class="user-bar" id="userBar"></div>
+                <div class="header-arabic">القرآن الكريم</div>
+                <h1>🌿 Holy Quran</h1>
+                <div class="header-tamil">புனித குர்ஆன் | Arabic · English · Tamil</div>
+            </div>
+
+            <div class="controls">
+                <label>📖 Surah / அத்தியாயம்:</label>
+                <select id="surahSelect"><option>Loading...</option></select>
+
+                <label>🎙️ Reciter:</label>
+                <select id="reciterSelect">
+                    <option value="ar.alafasy">Mishary Rashid Alafasy</option>
+                    <option value="ar.abdulbasitmurattal">Abdul Basit</option>
+                    <option value="ar.husary">Mahmoud Khalil Al-Husary</option>
+                    <option value="ar.minshawi">Mohamed Siddiq Al-Minshawi</option>
+                    <option value="ar.abdurrahmaansudais">Abdur-Rahman As-Sudais</option>
+                </select>
+
+                <div class="audio-btns">
+                    <button class="ctrl-btn" id="playBtn">▶ Play Arabic</button>
+                    <button class="ctrl-btn" id="stopBtn">⏹ Stop</button>
+                </div>
+            </div>
+
+            <div class="content" id="content">
+                <div class="loading">Loading Quran</div>
+            </div>
+
+            <div class="footer">
+                🌿 Holy Quran App | Arabic · English · Tamil | புனித குர்ஆன்
+            </div>
+        </div>
+    </div>
+
+    <!-- SHARE MODAL -->
+    <div class="share-overlay" id="shareOverlay">
+        <div class="share-modal">
+            <div style="font-size:2.5em; margin-bottom:10px;">📤</div>
+            <h3>Share Holy Quran</h3>
+            <p>பகிரவும் | Share this Quran app with friends & family</p>
+            <div class="share-grid">
+                <button class="share-btn btn-whatsapp" onclick="shareToWhatsApp()">💬 WhatsApp</button>
+                <button class="share-btn btn-facebook2" onclick="shareToFacebook()">📘 Facebook</button>
+                <button class="share-btn btn-twitter" onclick="shareToTwitter()">🐦 Twitter</button>
+                <button class="share-btn btn-copy" onclick="copyLink()">📋 Copy Link</button>
+            </div>
+            <button class="share-close" onclick="closeShare()">✕ Close</button>
+        </div>
+    </div>
+
+    <div class="copy-toast" id="copyToast">✅ Link Copied!</div>
+    <audio id="audioPlayer"></audio>
+
+    <script>
+        let currentUser = null, surahs = [], currentSurah = 1, isPlaying = false;
+
+        const loginPage = document.getElementById('loginPage');
+        const appPage = document.getElementById('appPage');
+        const userBar = document.getElementById('userBar');
+        const surahSelect = document.getElementById('surahSelect');
+        const reciterSelect = document.getElementById('reciterSelect');
+        const playBtn = document.getElementById('playBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const content = document.getElementById('content');
+        const audioPlayer = document.getElementById('audioPlayer');
+
+        // Tamil translations for common Surahs
+        const tamilSurahNames = {
+            1: 'அல்-ஃபாத்திஹா (திறப்பு)',
+            2: 'அல்-பகரா (பசு)',
+            3: 'ஆல் இம்ரான் (இம்ரானின் குடும்பம்)',
+            4: 'அந்-நிசா (பெண்கள்)',
+            5: 'அல்-மாஈதா (இறைச்சரக்கு)',
+            36: 'யாசீன்',
+            67: 'அல்-முல்க் (அரசாட்சி)',
+            112: 'அல்-இக்லாஸ் (தூய்மை)',
+            113: 'அல்-ஃபலக் (விடியல்)',
+            114: 'அந்-நாஸ் (மனிதர்கள்)'
+        };
+
+        document.getElementById('googleBtn').addEventListener('click', () => {
+            alert('Google Login Demo\n\nFor production, add Google OAuth.\n\nUsing Guest mode now...');
+            loginAsGuest();
+        });
+        document.getElementById('facebookBtn').addEventListener('click', () => {
+            alert('Facebook Login Demo\n\nFor production, add Facebook SDK.\n\nUsing Guest mode now...');
+            loginAsGuest();
+        });
+        document.getElementById('guestBtn').addEventListener('click', loginAsGuest);
+
+        function loginAsGuest() {
+            currentUser = {
+                name: 'Guest User',
+                picture: 'https://ui-avatars.com/api/?name=Guest&background=1a7a45&color=fff&size=100'
+            };
+            localStorage.setItem('quranUser', JSON.stringify(currentUser));
+            showApp();
+        }
+
+        function showApp() {
+            loginPage.style.display = 'none';
+            appPage.style.display = 'block';
+            userBar.innerHTML = `
+                <img src="${currentUser.picture}" class="user-pic" alt="User">
+                <span style="color:white;font-weight:600;font-size:0.9em">${currentUser.name}</span>
+                <button class="logout-btn" onclick="logout()">Logout</button>
+            `;
+            loadQuran();
+        }
+
+        function logout() {
+            if (confirm('Logout?')) { localStorage.removeItem('quranUser'); location.reload(); }
+        }
+
+        async function loadQuran() {
+            try {
+                const res = await fetch('https://api.alquran.cloud/v1/surah');
+                const data = await res.json();
+                if (data.code === 200) {
+                    surahs = data.data;
+                    surahSelect.innerHTML = '';
+                    surahs.forEach(s => {
+                        const opt = document.createElement('option');
+                        opt.value = s.number;
+                        opt.textContent = `${s.number}. ${s.englishName} (${s.name})`;
+                        surahSelect.appendChild(opt);
+                    });
+                    loadSurah(1);
+                }
+            } catch(e) {
+                content.innerHTML = '<div class="loading" style="color:red">Error loading. Check internet connection.</div>';
+            }
+        }
+
+        async function loadSurah(num) {
+            content.innerHTML = '<div class="loading">Loading Surah</div>';
+            currentSurah = num;
+            try {
+                const [arabicRes, engRes, tamilRes] = await Promise.all([
+                    fetch(`https://api.alquran.cloud/v1/surah/${num}`),
+                    fetch(`https://api.alquran.cloud/v1/surah/${num}/en.asad`),
+                    fetch(`https://api.alquran.cloud/v1/surah/${num}/ta.tamil`)
+                ]);
+                const arabic = await arabicRes.json();
+                const eng = await engRes.json();
+                const tamil = await tamilRes.json();
+                if (arabic.code === 200 && eng.code === 200 && tamil.code === 200) {
+                    displaySurah(arabic.data, eng.data, tamil.data);
+                }
+            } catch(e) {
+                content.innerHTML = '<div class="loading" style="color:red">Error loading Surah.</div>';
+            }
+        }
+
+        function displaySurah(arabic, eng, tamil) {
+            const surahName = arabic.name;
+            const engName = arabic.englishName;
+            const engMeaning = arabic.englishNameTranslation;
+            const tamilName = tamilSurahNames[arabic.number] || `${engName} (${engMeaning})`;
+
+            let html = `
+                <div class="surah-title">
+                    <h2>${surahName}</h2>
+                    <div class="info">${engName} — ${engMeaning} | ${arabic.revelationType} | ${arabic.numberOfAyahs} Verses</div>
+                    <div class="info-tamil">${tamilName} | ${arabic.numberOfAyahs} வசனங்கள்</div>
+                </div>
+            `;
+
+            if (arabic.number !== 1 && arabic.number !== 9) {
+                html += `<div class="bismillah">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>`;
+            }
+
+            arabic.ayahs.forEach((ayah, i) => {
+                const tamilText = tamil.ayahs[i] ? tamil.ayahs[i].text : '';
+                html += `
+                    <div class="verse" style="animation-delay:${i * 0.05}s">
+                        <div class="verse-num">${ayah.numberInSurah}</div>
+                        <div class="verse-arabic">${ayah.text}</div>
+                        <div class="verse-lang-label label-english">🇬🇧 English Translation</div>
+                        <div class="verse-english">${eng.ayahs[i].text}</div>
+                        <div class="verse-lang-label label-tamil">🇮🇳 Tamil / தமிழ்</div>
+                        <div class="verse-tamil">${tamilText}</div>
+                    </div>
+                `;
+            });
+
+            content.innerHTML = html;
+        }
+
+        // AUDIO
+        playBtn.addEventListener('click', () => {
+            if (isPlaying) {
+                audioPlayer.pause(); isPlaying = false;
+                playBtn.textContent = '▶ Play Arabic'; playBtn.classList.remove('playing');
+            } else {
+                const reciter = reciterSelect.value;
+                const num = String(currentSurah).padStart(3, '0');
+                const urls = {
+                    'ar.alafasy': `https://download.quranicaudio.com/quran/mishaari_raashid_al_3afaasee/${num}.mp3`,
+                    'ar.abdulbasitmurattal': `https://download.quranicaudio.com/quran/abdulbaasit_mujawwad/${num}.mp3`,
+                    'ar.husary': `https://download.quranicaudio.com/quran/mahmood_khaleel_al-husaree/${num}.mp3`,
+                    'ar.minshawi': `https://download.quranicaudio.com/quran/muhammad_siddeeq_al-minshaawee/${num}.mp3`,
+                    'ar.abdurrahmaansudais': `https://download.quranicaudio.com/quran/abdurrahmaan_as-sudays/${num}.mp3`
+                };
+                audioPlayer.src = urls[reciter] || urls['ar.alafasy'];
+                audioPlayer.play();
+                isPlaying = true;
+                playBtn.textContent = '⏸ Pause'; playBtn.classList.add('playing');
+            }
+        });
+
+        stopBtn.addEventListener('click', () => {
+            audioPlayer.pause(); audioPlayer.currentTime = 0; isPlaying = false;
+            playBtn.textContent = '▶ Play Arabic'; playBtn.classList.remove('playing');
+        });
+
+        surahSelect.addEventListener('change', () => {
+            loadSurah(parseInt(surahSelect.value));
+            if (isPlaying) stopBtn.click();
+        });
+
+        audioPlayer.addEventListener('ended', () => {
+            isPlaying = false; playBtn.textContent = '▶ Play Arabic'; playBtn.classList.remove('playing');
+        });
+
+        // SHARE
+        function openShare() { document.getElementById('shareOverlay').classList.add('active'); }
+        function closeShare() { document.getElementById('shareOverlay').classList.remove('active'); }
+
+        document.getElementById('shareOverlay').addEventListener('click', function(e) {
+            if (e.target === this) closeShare();
+        });
+
+        function getShareText() {
+            return encodeURIComponent('📖 Read Holy Quran in Arabic, English & Tamil! قرآن كريم | புனித குர்ஆன்');
+        }
+        function getShareUrl() { return encodeURIComponent(window.location.href); }
+
+        function shareToWhatsApp() {
+            window.open(`https://wa.me/?text=${getShareText()}%20${getShareUrl()}`, '_blank');
+        }
+        function shareToFacebook() {
+            window.open(`https://www.facebook.com/sharer/sharer.php?u=${getShareUrl()}`, '_blank');
+        }
+        function shareToTwitter() {
+            window.open(`https://twitter.com/intent/tweet?text=${getShareText()}&url=${getShareUrl()}`, '_blank');
+        }
+        function copyLink() {
+            navigator.clipboard.writeText(window.location.href).then(() => {
+                const toast = document.getElementById('copyToast');
+                toast.classList.add('show');
+                setTimeout(() => toast.classList.remove('show'), 3000);
+                closeShare();
+            });
+        }
+
+        // ALWAYS SHOW LOGIN PAGE FIRST
+        window.addEventListener('DOMContentLoaded', () => {
+            localStorage.removeItem('quranUser');
+            loginPage.style.display = 'flex';
+            appPage.style.display = 'none';
+        });
+    </script>
+</body>
+</html>
